@@ -4,3 +4,5 @@ __pycache__/
 .venv/
 .env
 strg3n_transcripts_pruned_strict.fasta
+*outputs
+hcr-webapp/app/hcr_app.log
