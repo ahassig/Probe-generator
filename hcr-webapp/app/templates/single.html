@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>HCR Probe Generator</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+
+<body>
+  <main class="page">
+    <section class="hero">
+      <div class="badge">Local MVP</div>
+      <h1>HCR Probe Generator</h1>
+      <p class="lede">
+        Generate HCR 3.0 probe pools from NCBI accessions or Entrez IDs.
+        Choose CDS or full mRNA and select B1–B5 amplifiers.
+      </p>
+    </section>
+
+    <section class="card">
+      <h2>Run a Probe Build</h2>
+      <form method="post" action="/run" class="form">
+        {% if error %}
+        <div class="error">{{ error }}</div>
+        {% endif %}
+
+        <label>
+          Project name (folder)
+          <input name="project_name" type="text" placeholder="sea_urchin_hcr_01" required />
+        </label>
+
+        <label>
+          Sequence type
+          <select name="sequence_type" id="sequence-type" required>
+            <option value="" selected disabled>Select CDS or mRNA</option>
+            <option value="cds">CDS only</option>
+            <option value="mrna">Full mRNA</option>
+          </select>
+        </label>
+
+        <label>
+          Max homopolymer length (A/T or G/C)
+          <select name="homopolymer_max" id="homopolymer-max" required>
+            <option value="" selected disabled>Select 0–5</option>
+            <option value="0">0</option>
+            <option value="1">1</option>
+            <option value="2">2</option>
+            <option value="3">3</option>
+            <option value="4">4</option>
+            <option value="5">5</option>
+          </select>
+        </label>
+
+        <label>
+          NCBI accession or Entrez ID
+          <input id="target-id" name="target_id" type="text" placeholder="NM_001256799" disabled />
+          <small id="probe-count" class="hint">Select a sequence type first.</small>
+        </label>
+
+        <div>
+          <label for="raw_sequence"><strong>OR</strong> Paste Raw Sequence (5' to 3'):</label><br>
+          <textarea id="raw_sequence" name="raw_sequence" rows="6" style="width: 100%; max-width: 600px;"
+            placeholder="Paste your custom ATGC sequence here..."></textarea>
+          <p style="font-size: 0.85em; color: #666;">If a raw sequence is provided, the Target ID above will be ignored.
+          </p>
+        </div>
+
+        <label>
+          Desired number of probe pairs
+          <input id="desired-pairs" name="desired_pairs" type="number" min="1" placeholder="e.g. 36" disabled />
+          <small class="hint">Enabled after the estimate is available.</small>
+        </label>
+
+        <div class="grid">
+          <label>
+            Amplifier
+            <select name="amplifier">
+              <option value="B1">B1</option>
+              <option value="B2">B2</option>
+              <option value="B3">B3</option>
+              <option value="B4">B4</option>
+              <option value="B5">B5</option>
+            </select>
+          </label>
+        </div>
+
+        <details class="advanced">
+          <summary>Advanced options</summary>
+          <div class="advanced-body">
+            <label>
+              GC range (percent, e.g. 20-70)
+              <input name="gc_range" type="text" placeholder="20-70" />
+            </label>
+
+            <div class="grid">
+              <label>
+                Max homopolymer A/T run
+                <input name="poly_at_max" type="number" min="0" max="10" placeholder="Override A/T max" />
+              </label>
+              <label>
+                Max homopolymer G/C run
+                <input name="poly_gc_max" type="number" min="0" max="10" placeholder="Override G/C max" />
+              </label>
+            </div>
+
+            <div class="grid">
+              <label>
+                5' delay (bases)
+                <input name="five_prime_delay" type="number" min="0" placeholder="e.g. 100" />
+              </label>
+              <label>
+                Soft min probe pairs
+                <input name="soft_min_pairs" type="number" min="1" placeholder="e.g. 10" />
+              </label>
+            </div>
+
+            <label>
+              BLAST transcriptome (filename)
+              <input name="blast_ref" type="text" placeholder="e.g., strg3n_transcripts_pruned_strict.fasta" />
+            </label>
+          </div>
+        </details>
+
+        <div class="grid">
+          <label>
+            NCBI email (required)
+            <input name="ncbi_email" type="email" placeholder="you@lab.org" />
+          </label>
+          <label>
+            NCBI API key (optional)
+            <input name="ncbi_api_key" type="text" placeholder="abcdef123456" />
+          </label>
+        </div>
+
+        <button type="submit">Generate probes</button>
+      </form>
+    </section>
+
+    <section class="notes">
+      <h3>Notes</h3>
+      <ul>
+        <li>Outputs are saved under <code>hcr-webapp/app/outputs/<project_name>/</code>.</li>
+        <li>The app wraps <span class="mono">HCRProbeMakerCL-main/v2_0/HCR.py</span>.</li>
+        <li>For BLAST, place FASTA files in <code>hcr-webapp/app/inputs/transcriptomes/</code> and type the filename.</li>
+      </ul>
+    </section>
+  </main>
+  <script>
+    const seqType = document.getElementById("sequence-type");
+    const homopolymerMax = document.getElementById("homopolymer-max");
+    const targetId = document.getElementById("target-id");
+    const rawSeqInput = document.getElementById("raw_sequence");
+    const probeCount = document.getElementById("probe-count");
+    const desiredPairs = document.getElementById("desired-pairs");
+    const emailInput = document.querySelector("input[name='ncbi_email']");
+
+    const setHint = (text) => {
+      if (probeCount) {
+        probeCount.textContent = text;
+      }
+    };
+
+    const updateTargetState = () => {
+      if (!seqType || !homopolymerMax || !targetId) return;
+      if (seqType.value && homopolymerMax.value) {
+        targetId.disabled = false;
+        if (!targetId.value && (!rawSeqInput || !rawSeqInput.value)) {
+          setHint("Enter an accession or paste a raw sequence to estimate probe pairs.");
+        }
+      } else {
+        targetId.disabled = true;
+        setHint("Select sequence type and homopolymer max first.");
+      }
+      if (desiredPairs) {
+        desiredPairs.disabled = true;
+      }
+    };
+
+    let debounceTimer;
+    const requestProbeCount = async () => {
+      if (!seqType || (!targetId && !rawSeqInput)) return;
+
+      const target = targetId ? targetId.value.trim() : "";
+      const rawSeq = rawSeqInput ? rawSeqInput.value.trim() : "";
+
+      if (!seqType.value || !homopolymerMax.value) {
+        updateTargetState();
+        return;
+      }
+
+      if (!target && !rawSeq) {
+        setHint("Enter an accession or paste a raw sequence to estimate probe pairs.");
+        return;
+      }
+
+      setHint("Calculating probe pairs...");
+      try {
+        const response = await fetch("/probe-count", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            target_id: target,
+            raw_sequence: rawSeq,
+            sequence_type: seqType.value,
+            homopolymer_max: Number(homopolymerMax.value),
+            ncbi_email: emailInput ? emailInput.value.trim() : "",
+            ncbi_api_key: "",
+          }),
+        });
+        const data = await response.json();
+        if (!response.ok) {
+          setHint(data.error || "Unable to estimate probe pairs.");
+          return;
+        }
+        const recordNote = data.records > 1 ? ` across ${data.records} records` : "";
+        setHint(`Estimated probe pairs: ${data.count}${recordNote}.`);
+        if (desiredPairs) {
+          desiredPairs.disabled = false;
+          desiredPairs.max = data.count;
+          desiredPairs.placeholder = data.count ? `<= ${data.count}` : "No probes available";
+        }
+      } catch (error) {
+        setHint("Unable to estimate probe pairs.");
+      }
+    };
+
+    if (seqType) {
+      seqType.addEventListener("change", () => {
+        updateTargetState();
+        requestProbeCount();
+      });
+    }
+
+    if (homopolymerMax) {
+      homopolymerMax.addEventListener("change", () => {
+        updateTargetState();
+        requestProbeCount();
+      });
+    }
+
+    if (targetId) {
+      targetId.addEventListener("input", () => {
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(requestProbeCount, 600);
+      });
+    }
+
+    if (rawSeqInput) {
+      rawSeqInput.addEventListener("input", () => {
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(requestProbeCount, 600);
+      });
+    }
+
+    if (emailInput) {
+      emailInput.addEventListener("input", () => {
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(requestProbeCount, 600);
+      });
+    }
+
+    updateTargetState();
+  </script>
+</body>
+
+</html>

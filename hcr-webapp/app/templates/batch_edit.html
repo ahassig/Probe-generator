@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Batch Options - HCR Probe Generator</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+
+<body>
+  <main class="page">
+    <section class="hero">
+      <div class="badge">Batch Mode</div>
+      <h1>Configure Targets</h1>
+      <p class="lede">Set options per target or apply batch options to all.</p>
+    </section>
+
+    <section class="card">
+      <details class="advanced" open>
+        <summary>Batch options</summary>
+        <div class="advanced-body">
+          <label class="checkbox">
+            <input type="checkbox" name="apply_to_all" id="apply-to-all" />
+            Apply batch options to all targets
+          </label>
+
+          <div class="grid">
+            <label>
+              Sequence type
+              <select name="batch_sequence_type" id="batch-sequence-type">
+                <option value="">(leave per-target)</option>
+                <option value="cds">CDS</option>
+                <option value="mrna">mRNA</option>
+              </select>
+            </label>
+            <label>
+              Max homopolymer length (0-5)
+              <select name="batch_homopolymer_max" id="batch-homopolymer-max">
+                <option value="">(leave per-target)</option>
+                <option value="0">0</option>
+                <option value="1">1</option>
+                <option value="2">2</option>
+                <option value="3">3</option>
+                <option value="4">4</option>
+                <option value="5">5</option>
+              </select>
+            </label>
+            <label>
+              Amplifier
+              <select name="batch_amplifier" id="batch-amplifier">
+                <option value="">(leave per-target)</option>
+                <option value="B1">B1</option>
+                <option value="B2">B2</option>
+                <option value="B3">B3</option>
+                <option value="B4">B4</option>
+                <option value="B5">B5</option>
+              </select>
+            </label>
+            <label>
+              Desired probe pairs
+              <input name="batch_desired_pairs" id="batch-desired-pairs" type="number" min="1" placeholder="Optional" />
+            </label>
+          </div>
+
+          <div class="grid">
+            <label>
+              GC range (percent, e.g. 20-70)
+              <input name="batch_gc_range" id="batch-gc-range" type="text" placeholder="20-70" />
+            </label>
+            <label>
+              5' delay (bases)
+              <input name="batch_five_prime_delay" id="batch-five-prime-delay" type="number" min="0"
+                placeholder="e.g. 100" />
+            </label>
+            <label>
+              Soft min probe pairs
+              <input name="batch_soft_min_pairs" id="batch-soft-min" type="number" min="1" placeholder="e.g. 10" />
+            </label>
+          </div>
+
+          <div class="grid">
+            <label>
+              Max homopolymer A/T run
+              <input name="batch_poly_at_max" id="batch-poly-at" type="number" min="0" max="10"
+                placeholder="Override A/T max" />
+            </label>
+            <label>
+              Max homopolymer G/C run
+              <input name="batch_poly_gc_max" id="batch-poly-gc" type="number" min="0" max="10"
+                placeholder="Override G/C max" />
+            </label>
+          </div>
+
+          <label>
+            BLAST transcriptome (filename)
+            <input name="batch_blast_ref" id="batch-blast" type="text" placeholder="e.g., strg3n_transcripts_pruned_strict.fasta" />
+          </label>
+          <div class="hint" style="margin-top: 4px;">
+            Place FASTA files in <code>hcr-webapp/app/inputs/transcriptomes/</code> and type the filename here.
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <section class="card">
+      <form id="batch-edit-form" class="form">
+        <div class="table">
+          <div class="table-header">
+            <div>Target</div>
+            <div>Sequence type</div>
+            <div>Homopolymer max</div>
+            <div>Amplifier</div>
+            <div>Desired pairs</div>
+            <div>Estimated max</div>
+          </div>
+          {% for target in targets %}
+          <div class="table-row" data-index="{{ loop.index0 }}" data-accession="{{ target.accession }}"
+            data-sequence="{{ target.raw_sequence }}">
+            <div>
+              <div class="mono">{{ target.accession }}</div>
+              <div class="hint">{{ target.name }}</div>
+            </div>
+            <div>
+              <select name="target_{{ loop.index0 }}_sequence_type" class="row-sequence-type" required>
+                <option value="" selected disabled>Select</option>
+                <option value="cds">CDS</option>
+                <option value="mrna">mRNA</option>
+              </select>
+            </div>
+            <div>
+              <select name="target_{{ loop.index0 }}_homopolymer_max" class="row-homopolymer" required>
+                <option value="" selected disabled>0-5</option>
+                <option value="0">0</option>
+                <option value="1">1</option>
+                <option value="2">2</option>
+                <option value="3">3</option>
+                <option value="4">4</option>
+                <option value="5">5</option>
+              </select>
+            </div>
+            <div>
+              <select name="target_{{ loop.index0 }}_amplifier" class="row-amplifier" required>
+                <option value="" selected disabled>Select</option>
+                <option value="B1">B1</option>
+                <option value="B2">B2</option>
+                <option value="B3">B3</option>
+                <option value="B4">B4</option>
+                <option value="B5">B5</option>
+              </select>
+            </div>
+            <div>
+              <input name="target_{{ loop.index0 }}_desired_pairs" class="row-desired" type="number" min="1"
+                placeholder="Optional" disabled />
+            </div>
+            <div class="row-estimate hint">Select options to estimate.</div>
+
+            <input type="hidden" name="target_{{ loop.index0 }}_gc_range" />
+            <input type="hidden" name="target_{{ loop.index0 }}_poly_at_max" />
+            <input type="hidden" name="target_{{ loop.index0 }}_poly_gc_max" />
+            <input type="hidden" name="target_{{ loop.index0 }}_five_prime_delay" />
+            <input type="hidden" name="target_{{ loop.index0 }}_soft_min_pairs" />
+            <input type="hidden" name="target_{{ loop.index0 }}_blast_ref" />
+          </div>
+          {% endfor %}
+        </div>
+
+        <div class="actions">
+          <a class="button ghost" href="/batch">Back</a>
+          <button type="submit">Continue to pooling</button>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <script>
+    const batchId = "{{ batch_id }}";
+    const form = document.getElementById("batch-edit-form");
+    const applyToAllCheckbox = document.getElementById("apply-to-all");
+    const rows = Array.from(document.querySelectorAll(".table-row"));
+
+    // Batch Master Inputs
+    const batchSeqType = document.getElementById("batch-sequence-type");
+    const batchHpMax = document.getElementById("batch-homopolymer-max");
+    const batchAmp = document.getElementById("batch-amplifier");
+    const batchDesired = document.getElementById("batch-desired-pairs");
+
+    // Function to ping Python backend and estimate probes
+    const requestEstimate = async (row) => {
+      const accession = row.dataset.accession;
+      const rawSeq = row.dataset.sequence; // Grabs your pasted sequence!
+
+      const sType = row.querySelector(".row-sequence-type").value;
+      const hMax = row.querySelector(".row-homopolymer").value;
+      const desiredInput = row.querySelector(".row-desired");
+      const estCell = row.querySelector(".row-estimate");
+
+      if (!sType || !hMax) {
+        estCell.innerHTML = '<span class="hint">Select options to estimate.</span>';
+        desiredInput.disabled = true;
+        return;
+      }
+
+      // If no sequence and no ID, stop
+      if (!accession && !rawSeq) return;
+
+      const cacheKey = `${accession}|${rawSeq}|${sType}|${hMax}`;
+      if (row.dataset.lastCalc === cacheKey) return;
+      row.dataset.lastCalc = cacheKey;
+
+      estCell.innerHTML = '<span class="hint">Calculating...</span>';
+
+      try {
+        const response = await fetch("/probe-count", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            target_id: accession,
+            raw_sequence: rawSeq, // Bypass NCBI and use this sequence!
+            sequence_type: sType,
+            homopolymer_max: Number(hMax),
+            ncbi_email: "",
+            ncbi_api_key: ""
+          })
+        });
+
+        const data = await response.json();
+        if (!response.ok) {
+          estCell.innerHTML = `<span class="error" title="${data.error || 'Error'}">Error</span>`;
+          return;
+        }
+
+        estCell.textContent = data.count;
+        desiredInput.disabled = false;
+
+        // Remove the strict maximum limit so the form doesn't block submission
+        desiredInput.removeAttribute("max");
+
+        if (!desiredInput.value) {
+          desiredInput.placeholder = `Est: ${data.count}`;
+        }
+      } catch (e) {
+        estCell.innerHTML = '<span class="error">Error</span>';
+      }
+    };
+
+    // Function to force all rows to match the batch options
+    const syncBatchToRows = () => {
+      if (!applyToAllCheckbox.checked) return;
+
+      const sType = batchSeqType.value;
+      const hMax = batchHpMax.value;
+      const amp = batchAmp.value;
+      const desired = batchDesired.value;
+
+      rows.forEach(row => {
+        if (sType) row.querySelector(".row-sequence-type").value = sType;
+        if (hMax) row.querySelector(".row-homopolymer").value = hMax;
+        if (amp) row.querySelector(".row-amplifier").value = amp;
+        if (desired) row.querySelector(".row-desired").value = desired;
+
+        // Trigger the calculation for this row now that it has values
+        requestEstimate(row);
+      });
+    };
+
+    // Listeners for batch inputs to trigger the sync
+    const batchInputs = [batchSeqType, batchHpMax, batchAmp, batchDesired, applyToAllCheckbox];
+    batchInputs.forEach(input => {
+      if (input) {
+        input.addEventListener("change", syncBatchToRows);
+      }
+    });
+
+    // Listeners for individual row dropdowns
+    let debounceTimer;
+    rows.forEach(row => {
+      const selects = row.querySelectorAll("select, input");
+      selects.forEach(sel => {
+        sel.addEventListener("change", () => {
+          clearTimeout(debounceTimer);
+          debounceTimer = setTimeout(() => requestEstimate(row), 400);
+        });
+      });
+    });
+
+    // Form submission payload handler
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const gcRange = document.getElementById("batch-gc-range") ? document.getElementById("batch-gc-range").value : "";
+      const polyAt = document.getElementById("batch-poly-at") ? document.getElementById("batch-poly-at").value : "";
+      const polyGc = document.getElementById("batch-poly-gc") ? document.getElementById("batch-poly-gc").value : "";
+      const fiveDelay = document.getElementById("batch-five-prime-delay") ? document.getElementById("batch-five-prime-delay").value : "";
+      const softMin = document.getElementById("batch-soft-min") ? document.getElementById("batch-soft-min").value : "";
+      const blastRef = document.getElementById("batch-blast") ? document.getElementById("batch-blast").value : "";
+
+      rows.forEach(row => {
+        const idx = row.dataset.index;
+        const gcInput = row.querySelector(`input[name="target_${idx}_gc_range"]`);
+        if (gcInput) gcInput.value = gcRange;
+        const atInput = row.querySelector(`input[name="target_${idx}_poly_at_max"]`);
+        if (atInput) atInput.value = polyAt;
+        const cgInput = row.querySelector(`input[name="target_${idx}_poly_gc_max"]`);
+        if (cgInput) cgInput.value = polyGc;
+        const delayInput = row.querySelector(`input[name="target_${idx}_five_prime_delay"]`);
+        if (delayInput) delayInput.value = fiveDelay;
+        const minInput = row.querySelector(`input[name="target_${idx}_soft_min_pairs"]`);
+        if (minInput) minInput.value = softMin;
+        const blastInput = row.querySelector(`input[name="target_${idx}_blast_ref"]`);
+        if (blastInput) blastInput.value = blastRef;
+      });
+
+      const formData = new FormData(form);
+      if (applyToAllCheckbox && applyToAllCheckbox.checked) {
+        formData.append("apply_to_all", "on");
+        formData.append("batch_sequence_type", batchSeqType.value);
+        formData.append("batch_homopolymer_max", batchHpMax.value);
+        formData.append("batch_amplifier", batchAmp.value);
+        formData.append("batch_desired_pairs", batchDesired.value);
+        formData.append("batch_gc_range", gcRange);
+        formData.append("batch_poly_at_max", polyAt);
+        formData.append("batch_poly_gc_max", polyGc);
+        formData.append("batch_five_prime_delay", fiveDelay);
+        formData.append("batch_soft_min_pairs", softMin);
+        formData.append("batch_blast_ref", blastRef);
+      }
+
+      try {
+        const response = await fetch(`/batch/edit/${batchId}`, {
+          method: "POST",
+          body: formData
+        });
+        const data = await response.json();
+        if (!response.ok) {
+          alert(data.error || "Failed to save options.");
+          return;
+        }
+        window.location.href = `/batch/pools/${batchId}`;
+      } catch (err) {
+        alert("Failed to save options.");
+      }
+    });
+
+  </script>
+</body>
+
+</html>

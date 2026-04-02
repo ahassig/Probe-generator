@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Batch Mode - HCR Probe Generator</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+
+<body>
+  <main class="page">
+    <section class="hero">
+      <div class="badge">Batch Mode</div>
+      <h1>Start a Batch</h1>
+      <p class="lede">Upload a CSV/XLSX or enter targets manually.</p>
+    </section>
+
+    <section class="card">
+      <form id="batch-form" class="form" enctype="multipart/form-data">
+        <label>
+          Project name (folder)
+          <input name="project_name" type="text" placeholder="custom_batch_01" required />
+        </label>
+
+        <label>
+          Upload CSV or XLSX (Up to 3 columns: ID, Common Name, Sequence)
+          <br><small style="color: #666; font-weight: normal;"><i>Leave the ID column blank if you are pasting a custom
+              sequence in the 3rd column.</i></small>
+          <input name="upload_file" type="file" accept=".csv,.xlsx,.xls" style="margin-top: 5px;" />
+        </label>
+
+        <div class="divider">
+          Or enter targets manually
+          <span class="divider-note">(you can also copy and paste column-wise from a table source)</span>
+        </div>
+        <div id="manual-list" class="manual-list"></div>
+        <button class="ghost" type="button" id="add-row">Add another target</button>
+
+        <button type="submit" style="margin-top: 20px;">Continue to batch setup</button>
+      </form>
+    </section>
+  </main>
+
+  <script>
+    const manualList = document.getElementById("manual-list");
+    const addRowButton = document.getElementById("add-row");
+    const batchForm = document.getElementById("batch-form");
+
+    const addManualRow = (accession = "", name = "", sequence = "") => {
+      const row = document.createElement("div");
+      row.className = "manual-row";
+      row.style.display = "flex";
+      row.style.gap = "8px";
+      row.style.marginBottom = "8px";
+      row.innerHTML = `
+          <input name="manual_accessions" type="text" placeholder="NCBI ID (or blank)" value="${accession}" style="flex: 1;" />
+          <input name="manual_names" type="text" placeholder="Common name" value="${name}" style="flex: 1;" />
+          <input name="manual_sequences" type="text" placeholder="Raw Sequence" value="${sequence}" style="flex: 2;" />
+          <button type="button" class="ghost small remove-row">X</button>
+        `;
+      row.querySelector(".remove-row").addEventListener("click", () => row.remove());
+      manualList.appendChild(row);
+    };
+
+    addRowButton.addEventListener("click", () => addManualRow());
+    // Start with one blank row
+    addManualRow();
+
+    batchForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const formData = new FormData(batchForm);
+      const response = await fetch("/batch/prepare", {
+        method: "POST",
+        body: formData,
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        alert(data.error || "Unable to start batch.");
+        return;
+      }
+      window.location.href = `/batch/edit/${data.batch_id}`;
+    });
+  </script>
+</body>
+
+</html>

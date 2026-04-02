@@ -1,0 +1,40 @@
+2026-04-01 19:11:21,269 - hcr_probe_generator - INFO - HCR Probe Generator initialized. HCR_ROOT: /Users/andreahassig/Desktop/lyons_lab/HCR_3.0_Probe_Generator_v2-main/HCRProbeMakerCL-main/v2_0
+2026-04-01 19:25:41,837 - hcr_probe_generator - INFO - HCR Probe Generator initialized. HCR_ROOT: /Users/andreahassig/Desktop/lyons_lab/HCR_3.0_Probe_Generator_v2-main/HCRProbeMakerCL-main/v2_0
+2026-04-01 19:25:41,837 - hcr_probe_generator - INFO - Inputs dir: /Users/andreahassig/Desktop/lyons_lab/HCR_3.0_Probe_Generator_v2-main/hcr-webapp/app/inputs
+2026-04-01 19:25:41,837 - hcr_probe_generator - INFO - Outputs dir: /Users/andreahassig/Desktop/lyons_lab/HCR_3.0_Probe_Generator_v2-main/hcr-webapp/app/outputs
+2026-04-01 19:29:11,486 - hcr_probe_generator - INFO - === Starting batch pool generation ===
+2026-04-01 19:29:11,486 - hcr_probe_generator - INFO - Batch output dir: /Users/andreahassig/Desktop/lyons_lab/probes/test_probes
+2026-04-01 19:29:11,487 - hcr_probe_generator - INFO - Number of pools: 0
+2026-04-01 19:29:11,487 - hcr_probe_generator - INFO - Resolved 1 targets
+2026-04-01 19:29:11,487 - hcr_probe_generator - INFO -   Target t0: accession=STRG3N.5431.1, name=STRG3N.5431.1, blast_ref=/Users/andreahassig/Desktop/lyons_lab/HCR_3.0_Probe_Generator_v2-main/hcr-webapp/app/inputs/transcriptomes/strg3n_transcripts_pruned_strict.fasta
+2026-04-01 19:29:11,487 - hcr_probe_generator - INFO - Processing pool: STRG3N.5431.1 with targets: ['t0']
+2026-04-01 19:29:11,488 - hcr_probe_generator - INFO - Processing target: STRG3N.5431.1 (tid=t0)
+2026-04-01 19:29:11,489 - hcr_probe_generator - INFO - Wrote FASTA to: /Users/andreahassig/Desktop/lyons_lab/probes/test_probes/STRG3N.5431.1/STRG3N.5431.1.fasta
+2026-04-01 19:29:11,489 - hcr_probe_generator - INFO - Target STRG3N.5431.1 options: amp=B1, hp_max=5, blast_ref=/Users/andreahassig/Desktop/lyons_lab/HCR_3.0_Probe_Generator_v2-main/hcr-webapp/app/inputs/transcriptomes/strg3n_transcripts_pruned_strict.fasta
+2026-04-01 19:29:11,489 - hcr_probe_generator - INFO - === Starting HCR probe generation ===
+2026-04-01 19:29:11,490 - hcr_probe_generator - INFO - Amplifier: B1
+2026-04-01 19:29:11,490 - hcr_probe_generator - INFO - FASTA path: /Users/andreahassig/Desktop/lyons_lab/probes/test_probes/STRG3N.5431.1/STRG3N.5431.1.fasta
+2026-04-01 19:29:11,491 - hcr_probe_generator - INFO - Output dir: /Users/andreahassig/Desktop/lyons_lab/probes/test_probes/STRG3N.5431.1
+2026-04-01 19:29:11,492 - hcr_probe_generator - INFO - Homopolymer max: 5
+2026-04-01 19:29:11,492 - hcr_probe_generator - INFO - BLAST reference: /Users/andreahassig/Desktop/lyons_lab/HCR_3.0_Probe_Generator_v2-main/hcr-webapp/app/inputs/transcriptomes/strg3n_transcripts_pruned_strict.fasta
+2026-04-01 19:29:11,493 - hcr_probe_generator - INFO - BLAST reference validated: /Users/andreahassig/Desktop/lyons_lab/HCR_3.0_Probe_Generator_v2-main/hcr-webapp/app/inputs/transcriptomes/strg3n_transcripts_pruned_strict.fasta
+2026-04-01 19:29:11,494 - hcr_probe_generator - INFO - HCR command: /Users/andreahassig/Desktop/lyons_lab/HCR_3.0_Probe_Generator_v2-main/hcr-webapp/.venv/bin/python /Users/andreahassig/Desktop/lyons_lab/HCR_3.0_Probe_Generator_v2-main/HCRProbeMakerCL-main/v2_0/HCR.py -amp B1 -in /Users/andreahassig/Desktop/lyons_lab/probes/test_probes/STRG3N.5431.1/STRG3N.5431.1.fasta -o /Users/andreahassig/Desktop/lyons_lab/probes/test_probes/STRG3N.5431.1 -polyAT 5 -polyCG 5 -blast /Users/andreahassig/Desktop/lyons_lab/HCR_3.0_Probe_Generator_v2-main/hcr-webapp/app/inputs/transcriptomes/strg3n_transcripts_pruned_strict.fasta -max 33
+2026-04-01 19:29:11,494 - hcr_probe_generator - INFO - Working directory: /Users/andreahassig/Desktop/lyons_lab/HCR_3.0_Probe_Generator_v2-main/HCRProbeMakerCL-main/v2_0
+2026-04-01 19:29:11,494 - hcr_probe_generator - INFO - Subprocess PATH includes conda: True
+2026-04-01 19:29:28,101 - hcr_probe_generator - INFO - HCR return code: 0
+2026-04-01 19:29:28,102 - hcr_probe_generator - INFO - HCR stdout (first 500 chars): 2026-04-01 19:29:12.272237
+Amplifier Chosen: B1
+AT homopolymer limit specified: 5
+GC homopolymer limit specified: 5
+The maximum number of probe pairs made will be 33.
+/Users/andreahassig/Desktop/lyons_lab/HCR_3.0_Probe_Generator_v2-main/hcr-webapp/app/inputs/transcriptomes/strg3n_transcripts_pruned_strict.fasta  is a fasta file.
+Transcriptome reference: strg3n_transcripts_pruned_strict.fasta, located in the directory /Users/andreahassig/Desktop/lyons_lab/HCR_3.0_Probe_Generator_v2-main/hcr-webap
+2026-04-01 19:29:28,102 - hcr_probe_generator - INFO - HCR stderr (first 500 chars): /Users/andreahassig/Desktop/lyons_lab/HCR_3.0_Probe_Generator_v2-main/HCRProbeMakerCL-main/v2_0/clscript.py:96: SyntaxWarning: invalid escape sequence '\T'
+  parser.add_argument("-blast", "--blastn_ref", help = "Provide the path to your transcriptome. Using this optional (not required to run the script) command indicates that you want to blast potential probe pairs against a reference. Example: 'C:\Transcriptomes\mytranscriptome.fasta' or '/home/Transcriptomes/mytranscriptome.fa' ")
+/Users/andre
+2026-04-01 19:29:28,102 - hcr_probe_generator - INFO - Output directory contains 1 FASTA files and 0 TXT files
+2026-04-01 19:29:28,103 - hcr_probe_generator - INFO - OPOOL directory contains 0 files
+2026-04-01 19:29:28,103 - hcr_probe_generator - INFO - Wrote HCR log to: /Users/andreahassig/Desktop/lyons_lab/probes/test_probes/STRG3N.5431.1/hcr_run.log
+2026-04-01 19:29:28,104 - hcr_probe_generator - WARNING - No oPool file found for target: STRG3N.5431.1
+2026-04-01 19:29:28,104 - hcr_probe_generator - WARNING - No pooled rows for pool: STRG3N.5431.1
+2026-04-01 19:29:28,104 - hcr_probe_generator - INFO - === Batch pool generation complete ===
