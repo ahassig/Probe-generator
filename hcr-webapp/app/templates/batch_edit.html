@@ -93,11 +93,13 @@
           </div>
 
           <label>
-            BLAST transcriptome (filename)
-            <input name="batch_blast_ref" id="batch-blast" type="text" placeholder="e.g., strg3n_transcripts_pruned_strict.fasta" />
+            BLAST transcriptome
+            <select name="batch_blast_ref" id="batch-blast">
+              <option value="">-- None (skip BLAST) --</option>
+            </select>
           </label>
           <div class="hint" style="margin-top: 4px;">
-            Place FASTA files in <code>hcr-webapp/app/inputs/transcriptomes/</code> and type the filename here.
+            Place FASTA files in <code>hcr-webapp/app/inputs/transcriptomes/</code>
           </div>
         </div>
       </details>
@@ -178,6 +180,26 @@
     const form = document.getElementById("batch-edit-form");
     const applyToAllCheckbox = document.getElementById("apply-to-all");
     const rows = Array.from(document.querySelectorAll(".table-row"));
+
+    // Load transcriptomes for BLAST dropdown
+    const batchBlast = document.getElementById("batch-blast");
+    if (batchBlast) {
+      fetch("/transcriptomes")
+        .then(response => response.json())
+        .then(data => {
+          if (data.transcriptomes && data.transcriptomes.length > 0) {
+            data.transcriptomes.forEach(t => {
+              const option = document.createElement("option");
+              option.value = t.name;
+              option.textContent = `${t.name} (${(t.size_mb || 0).toFixed(2)} MB)`;
+              batchBlast.appendChild(option);
+            });
+          }
+        })
+        .catch(error => {
+          console.error("Error loading transcriptomes:", error);
+        });
+    }
 
     // Batch Master Inputs
     const batchSeqType = document.getElementById("batch-sequence-type");

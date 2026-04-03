@@ -31,7 +31,8 @@ HCR_SCRIPT = HCR_ROOT / "HCR.py"
 INPUTS_DIR = APP_ROOT / "inputs"
 TRANSCRIPTOMES_DIR = INPUTS_DIR / "transcriptomes"
 FASTA_INPUTS_DIR = INPUTS_DIR / "fasta"
-OUTPUTS_DIR = APP_ROOT / "outputs"
+# Default output directory - can be overridden by custom_output_dir parameter
+OUTPUTS_DIR = Path("/Users/andreahassig/Desktop/lyons_lab/probes")
 
 # Ensure directories exist
 for d in [INPUTS_DIR, TRANSCRIPTOMES_DIR, FASTA_INPUTS_DIR, OUTPUTS_DIR]:
@@ -87,12 +88,28 @@ class ProbeCountRequest(BaseModel):
     ncbi_api_key: str | None = None
 
 
-def _normalize_output_dir(project_name: str) -> Path:
-    """Resolve output directory to local outputs dir / project_name."""
+def _normalize_output_dir(project_name: str, custom_dir: str | None = None) -> Path:
+    """Resolve output directory.
+    
+    If custom_dir is provided and valid, use it as the base directory.
+    Otherwise, use the default OUTPUTS_DIR / project_name.
+    """
     if not project_name.strip():
         raise UserInputError("Project name is required.")
     safe_name = Path(project_name).name
-    return OUTPUTS_DIR / safe_name
+    
+    if custom_dir and custom_dir.strip():
+        # Use custom directory
+        custom_path = Path(custom_dir).expanduser().resolve()
+        # Create the directory if it doesn't exist
+        try:
+            custom_path.mkdir(parents=True, exist_ok=True)
+        except Exception as exc:
+            raise UserInputError(f"Cannot create custom output directory: {exc}")
+        return custom_path / safe_name
+    else:
+        # Use default directory
+        return OUTPUTS_DIR / safe_name
 
 
 def _register_transcriptome(filepath: str) -> Path:
@@ -670,13 +687,14 @@ def batch_start(request: Request):
 async def batch_prepare(
     request: Request,
     project_name: str = Form(...),
+    custom_output_dir: str | None = Form(None),
     upload_file: UploadFile | None = File(None),
     manual_accessions: list[str] | None = Form(None),
     manual_names: list[str] | None = Form(None),
     manual_sequences: list[str] | None = Form(None),
 ):
     try:
-        output_dir = _normalize_output_dir(project_name)
+        output_dir = _normalize_output_dir(project_name, custom_output_dir)
         output_dir.mkdir(parents=True, exist_ok=True)
 
         targets: list[dict[str, str]] = []
@@ -933,6 +951,7 @@ def probe_count(payload: ProbeCountRequest):
 def run(
     request: Request,
     project_name: str = Form(...),
+    custom_output_dir: str | None = Form(None),
     target_id: str | None = Form(None),
     raw_sequence: str | None = Form(None),
     sequence_type: str = Form("cds"),
@@ -949,7 +968,7 @@ def run(
     ncbi_api_key: str = Form(""),
 ):
     try:
-        output_dir = _normalize_output_dir(project_name)
+        output_dir = _normalize_output_dir(project_name, custom_output_dir)
         output_dir.mkdir(parents=True, exist_ok=True)
 
         if raw_sequence and raw_sequence.strip():
@@ -1028,3 +1047,5 @@ def download(job_id: str):
         filename=Path(job["zip_path"]).name,
         media_type="application/zip",
     )
+
+

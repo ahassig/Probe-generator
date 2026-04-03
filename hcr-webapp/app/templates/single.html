@@ -32,6 +32,12 @@
         </label>
 
         <label>
+          Custom output directory (optional)
+          <input name="custom_output_dir" type="text" placeholder="/path/to/your/output/folder" />
+          <small>Leave blank to use default: /Users/andreahassig/Desktop/lyons_lab/probes</small>
+        </label>
+
+        <label>
           Sequence type
           <select name="sequence_type" id="sequence-type" required>
             <option value="" selected disabled>Select CDS or mRNA</option>
@@ -117,8 +123,11 @@
             </div>
 
             <label>
-              BLAST transcriptome (filename)
-              <input name="blast_ref" type="text" placeholder="e.g., strg3n_transcripts_pruned_strict.fasta" />
+              BLAST transcriptome
+              <select name="blast_ref" id="blast-transcriptome">
+                <option value="">-- None (skip BLAST) --</option>
+              </select>
+              <small>Place FASTA files in <code>hcr-webapp/app/inputs/transcriptomes/</code></small>
             </label>
           </div>
         </details>
@@ -143,7 +152,8 @@
       <ul>
         <li>Outputs are saved under <code>hcr-webapp/app/outputs/<project_name>/</code>.</li>
         <li>The app wraps <span class="mono">HCRProbeMakerCL-main/v2_0/HCR.py</span>.</li>
-        <li>For BLAST, place FASTA files in <code>hcr-webapp/app/inputs/transcriptomes/</code> and type the filename.</li>
+        <li>For BLAST, place FASTA files in <code>hcr-webapp/app/inputs/transcriptomes/</code> and type the filename.
+        </li>
       </ul>
     </section>
   </main>
@@ -262,6 +272,26 @@
     }
 
     updateTargetState();
+
+    // Load transcriptomes for BLAST dropdown
+    const blastTranscriptome = document.getElementById("blast-transcriptome");
+    if (blastTranscriptome) {
+      fetch("/transcriptomes")
+        .then(response => response.json())
+        .then(data => {
+          if (data.transcriptomes && data.transcriptomes.length > 0) {
+            data.transcriptomes.forEach(t => {
+              const option = document.createElement("option");
+              option.value = t.name;
+              option.textContent = `${t.name} (${(t.size_mb || 0).toFixed(2)} MB)`;
+              blastTranscriptome.appendChild(option);
+            });
+          }
+        })
+        .catch(error => {
+          console.error("Error loading transcriptomes:", error);
+        });
+    }
   </script>
 </body>
 
