@@ -249,11 +249,13 @@ def blastnprobes(name,newlist,fullseq,db2,maxprobe,numbr,cdna,MEDIA_FASTA,BLAST_
             #cline = bn(cmd="blastn", template_type = 'coding', template_length = 16, word_size = 11, query = os.path.join(MEDIA_FASTA,(str(name)+"PrelimProbes.fa")), subject = str(db2), dust='no', outfmt=ouf)
             #print("cline")
             fail = True
+            blastresult = None
             try:
                 stout=sp.run(cmd, shell=True, capture_output=True,check=True)
                 if stout:
                     fail = False
-                dt = [(np.unicode_,100),(np.unicode_,100),(np.int32),(np.int32),(np.int32),(np.int32),(np.int32),(np.int32),(np.int32),(np.int32),(np.float32),(np.float32),(np.int32),(np.int32),(np.unicode_,10000),(np.unicode_,10000)]
+                # Use np.str_ instead of np.unicode_ for NumPy 2.0+ compatibility
+                dt = [(np.str_,100),(np.str_,100),(np.int32),(np.int32),(np.int32),(np.int32),(np.int32),(np.int32),(np.int32),(np.int32),(np.float32),(np.float32),(np.int32),(np.int32),(np.str_,10000),(np.str_,10000)]
                 
                 # FIX: Stop numpy from crashing on empty blank output
                 if not stout.stdout.strip():
@@ -261,192 +263,179 @@ def blastnprobes(name,newlist,fullseq,db2,maxprobe,numbr,cdna,MEDIA_FASTA,BLAST_
                 else:
                     blastresult = np.genfromtxt(io.StringIO(stout.stdout.decode(encoding="utf-8")),dtype = dt,delimiter = '&')
                 
-            except:
-                #print("There is something wrong with the formatting of the fasta file.")
-                pass
-            else:
+            except sp.CalledProcessError as e:
+                print(f"BLAST command failed with exit code {e.returncode}")
+                print(f"BLAST stderr: {e.stderr.decode('utf-8', errors='replace')[:500] if e.stderr else '(empty)'}")
+                print("Attempting to make probes without BLAST filtering.")
+            except Exception as e:
+                print(f"BLAST execution error: {type(e).__name__}: {e}")
+                print("Attempting to make probes without BLAST filtering.")
+            
+            # Process BLAST results if available
+            if blastresult is not None and len(blastresult) > 0:
                 ## This loop takes the data from the blast result and filters out probe pairs that do not meet criteria
                     ## by setting a length match requirement this eliminates off-target pairs and half-pairs
                     ## the e-value threshold ensures that the probe is a good match to the target
-                if len(blastresult) > 0:
-                    # Dynamically recover the true biological name
-                    true_name = name
-                    for row in blastresult:
-                        if str(row[0]) == name:
-                            true_name = str(row[1])
-                            break
+                # Dynamically recover the true biological name from the full-length sequence hit
+                true_name = name
+                for row in blastresult:
+                    if str(row[0]) == name:
+                        true_name = str(row[1])
+                        break
 
-                    i=0
-                    filterblast = []
-                    filterblastbad = []
-                    uniques = []
-                    uniquesbad = []
-                    while i < len(blastresult):
-                        if str(blastresult[i][0]) != name:
-                            # 1. It hit the CORRECT target (Safe, regardless of the 'nn' penalty)
-                            if str(blastresult[i][1]) == true_name:  
-                                filterblast.append(blastresult[i])
-                                uniques.append((blastresult[i][0])) 
-                                i+=1
+                i=0
+                filterblast = []
+                filterblastbad = []
+                uniques = []
+                uniquesbad = []
+                while i < len(blastresult):
+                    if str(blastresult[i][0]) != name:
+                        # 1. It hit the CORRECT target (Safe, regardless of the 'nn' penalty)
+                        if str(blastresult[i][1]) == true_name:  
+                            filterblast.append(blastresult[i])
+                            uniques.append((blastresult[i][0])) 
+                            i+=1
 
-                            # 2. It hit a DIFFERENT target perfectly (Dangerous Off-Target)
-                            elif (blastresult[i][11]>=85.0 and blastresult[i][3]>=50):
-                                for result in blastresult:
-                                    if blastresult[i][0] == result[0]:
-                                        result[0] = '--> '+str(result[0])
-                                z=0
-                                while z < len(seqs):
-                                    if '--> '+str(seqs[z][3]) == '>'+str(blastresult[i][0]):
-                                        seqs[z][3] = "--> "+str(seqs[z][3])
-                                    z+=1
-                                filterblastbad.append(blastresult[i])
-                                uniquesbad.append((blastresult[i][0]))
-                                i+=1
+                        # 2. It hit a DIFFERENT target perfectly (Dangerous Off-Target)
+                        elif (blastresult[i][11]>=85.0 and blastresult[i][3]>=50):
+                            for result in blastresult:
+                                if blastresult[i][0] == result[0]:
+                                    result[0] = '--> '+str(result[0])
+                            z=0
+                            while z < len(seqs):
+                                if '--> '+str(seqs[z][3]) == '>'+str(blastresult[i][0]):
+                                    seqs[z][3] = "--> "+str(seqs[z][3])
+                                z+=1
+                            filterblastbad.append(blastresult[i])
+                            uniquesbad.append((blastresult[i][0]))
+                            i+=1
 
-                            # 3. It hit a DIFFERENT target partially (Moderate Off-Target)
-                            elif (blastresult[i][11]>=60.0 and blastresult[i][11]<85.0 and blastresult[i][3]>=28):
-                                for result in blastresult:
-                                    if blastresult[i][0] == result[0]:
-                                        result[0] = str(result[0])+'*'
-                                z=0
-                                while z < len(seqs):
-                                    if str(seqs[z][3])+'*' == '>'+str(blastresult[i][0]):
-                                        seqs[z][3] = str(seqs[z][3])+'*'
-                                    z+=1
-                                filterblastbad.append(blastresult[i])
-                                uniquesbad.append((blastresult[i][0]))
-                                i+=1
-
-                            else:
-                                i+=1
+                        # 3. It hit a DIFFERENT target partially (Moderate Off-Target)
+                        elif (blastresult[i][11]>=60.0 and blastresult[i][11]<85.0 and blastresult[i][3]>=28):
+                            for result in blastresult:
+                                if blastresult[i][0] == result[0]:
+                                    result[0] = str(result[0])+'*'
+                            z=0
+                            while z < len(seqs):
+                                if str(seqs[z][3])+'*' == '>'+str(blastresult[i][0]):
+                                    seqs[z][3] = str(seqs[z][3])+'*'
+                                z+=1
+                            filterblastbad.append(blastresult[i])
+                            uniquesbad.append((blastresult[i][0]))
+                            i+=1
 
                         else:
                             i+=1
 
-                    fltrblastbad = 0
-                    fltrblastok = 0
-                    
-                    #print(filterblast)
-                    
-                    
-                    if len(filterblast) > 0: #>= 0
-                        #print("len(filterblast) > 0")
-                        filterblast = np.array(filterblast)
-                        uniques = np.unique((uniques))     ##
-                        count = str((len(uniques)))
-                        filterblastbad = np.array(filterblastbad)
-                        uniquesbad = np.unique((uniquesbad)) 
-                        if len(uniquesbad) > 0:
-                            for bad in uniquesbad:
-                                for good in uniques:
-                                    if good == bad:
-                                        good = str(good)+'*'
-                                        #this is a good place to have an optional dropout
-                                    else:
-                                        pass
-
-                        print()
-                        print()
-                        print("Probe pairs that had good matches to the provided database were determined to be the following.")
-                        print("   Pairs ")
-                        print(uniques)
-                        print()
-                        print()
-                        print("Probe pairs that had possible off-target matches to the provided database (lower e-value but with high site coverage). ")
-                        print("Pairs marked with '-->' are perfect matches with differing FASTA id from the query FASTA id.")
-                        print("Pairs marked with '*' are less perfect matches; at least 28nt match length and between 60 and 85 rawscore.")
-                        print("   Pairs ")
-                        print(uniquesbad)  
-                        print()
-                        print()
-
-                        
-                       # FIX: Always scrub the full-length sequence out before max33
-                        rmv = rmv.to_dict()
-                        a=0
-                        seqs={}
-                        while a <len(rmv["pos1"]):
-                            seqs[a] = (rmv["pos1"][a],rmv["seq"][a],rmv["pos2"][a],rmv["fasta"][a],rmv["num"][a])
-                            a += 1
-                        #print("seqs= ",seqs)
-                        #print("numbr= ",numbr)
-                        #print("maxprobes= ",maxprobe)
-                        seqs = max33(maxprobe,seqs,numbr)
-                        #print("max33,seqs",seqs)
-                        #print("count")
-                        
-                        count = len(list(seqs))
-                        
-                        
-                        #print("count",count)
-                        #print(seqs)
-                        #print("seqs1")
-                        a=0
-                        b=0
-                        seqs1={}
-                        #print(len(seqs))
-                        while a < int(count)-1:#while a <= len(seqs)-1:
-                            #print("seqs1,a = ",a)
-                            tmp = (seqs[a])
-                            graphic[tmp[0]:tmp[2]] = str(tmp[1])
-                            seqs1[b]=tmp
-                            b+=1
-                            a+=1
-
-                        #print("seqs1",seqs1)
-
-
-                        
-                        g = ''
-                        g = g.join(graphic) 
-                        g = Seq(g)                        
-                        g = g.reverse_complement()
-                        
-                        #print("cols")
-                        #if len(blastresult) >0 :
-                        cols= ["QueryID","SubjectID","PercID","MatchLength","Mismatch","Gaps","Qstart","Qend","S_start","S_end","Evalue","bitscore","Q_length","S_length","Q_MatchSeq","S_MatchSeq"]
-                        #print("blst")
-                        blst = pd.DataFrame(blastresult)
-                        blst = blst.rename(columns={'f0':cols[0],'f1':cols[1],'f2':cols[2],'f3':cols[3],'f4':cols[4],'f5':cols[5],'f6':cols[6],'f7':cols[7],'f8':cols[8],'f9':cols[9],'f10':cols[10],'f11':cols[11],'f12':cols[12],'f13':cols[13],'f14':cols[14],'f15':cols[15]})
-                        blst = pd.DataFrame.to_dict(blst)
-                        #print("endblastnprobes")
-                        return [uniquesbad,uniques,fltrblastbad,fltrblastok,str(count-1),seqs1,g,blst]
                     else:
-                        print("WARNING: No BLAST hits were found.")
-                        print("WARNING: No BLAST hits were found.")
-                        print("WARNING: No BLAST hits were found.")
-                        print("WARNING: No BLAST hits were found.")
-                        print("WARNING: No BLAST hits were found.")
-                        print("WARNING: No BLAST hits were found.")
-                        print("WARNING: No BLAST hits were found.")
-                        print()
-                        print("All preliminary probe pairs will be used.")
-                        print()
-                        count,seqs,g = noblast(newlist1,fullseq1,maxprobe1,numbr1,cdna1)
-                        uniquesbad,uniques,fltrblastbad,fltrblastok,blst = [],[],[],[],None
-                        #print("endblastnprobes")
-                        return [uniquesbad,uniques,fltrblastbad,fltrblastok,str(count-1),seqs,g,blst]
-                else:
-                    print("WARNING: No BLAST hits were found.")
-                    print("WARNING: No BLAST hits were found.")
-                    print("WARNING: No BLAST hits were found.")
-                    print("WARNING: No BLAST hits were found.")
-                    print("WARNING: No BLAST hits were found.")
-                    print("WARNING: No BLAST hits were found.")
-                    print("WARNING: No BLAST hits were found.")
+                        i+=1
+
+                fltrblastbad = 0
+                fltrblastok = 0
+                
+                #print(filterblast)
+                
+                
+                if len(filterblast) > 0: #>= 0
+                    #print("len(filterblast) > 0")
+                    filterblast = np.array(filterblast)
+                    uniques = np.unique((uniques))     ##
+                    count = str((len(uniques)))
+                    filterblastbad = np.array(filterblastbad)
+                    uniquesbad = np.unique((uniquesbad)) 
+                    if len(uniquesbad) > 0:
+                        for bad in uniquesbad:
+                            for good in uniques:
+                                if good == bad:
+                                    good = str(good)+'*'
+                                    #this is a good place to have an optional dropout
+                                else:
+                                    pass
+
                     print()
+                    print()
+                    print("Probe pairs that had good matches to the provided database were determined to be the following.")
+                    print("   Pairs ")
+                    print(uniques)
+                    print()
+                    print()
+                    print("Probe pairs that had possible off-target matches to the provided database (lower e-value but with high site coverage). ")
+                    print("Pairs marked with '-->' are perfect matches with differing FASTA id from the query FASTA id.")
+                    print("Pairs marked with '*' are less perfect matches; at least 28nt match length and between 60 and 85 rawscore.")
+                    print("   Pairs ")
+                    print(uniquesbad)  
+                    print()
+                    print()
+
+                    
+                   # FIX: Always scrub the full-length sequence out before max33
+                    rmv = rmv.to_dict()
+                    a=0
+                    seqs={}
+                    while a <len(rmv["pos1"]):
+                        seqs[a] = (rmv["pos1"][a],rmv["seq"][a],rmv["pos2"][a],rmv["fasta"][a],rmv["num"][a])
+                        a += 1
+                    #print("seqs= ",seqs)
+                    #print("numbr= ",numbr)
+                    #print("maxprobes= ",maxprobe)
+                    seqs = max33(maxprobe,seqs,numbr)
+                    #print("max33,seqs",seqs)
+                    #print("count")
+                    
+                    count = len(list(seqs))
+                    
+                    
+                    #print("count",count)
+                    #print(seqs)
+                    #print("seqs1")
+                    a=0
+                    b=0
+                    seqs1={}
+                    #print(len(seqs))
+                    while a < int(count)-1:#while a <= len(seqs)-1:
+                        #print("seqs1,a = ",a)
+                        tmp = (seqs[a])
+                        graphic[tmp[0]:tmp[2]] = str(tmp[1])
+                        seqs1[b]=tmp
+                        b+=1
+                        a+=1
+
+                    #print("seqs1",seqs1)
+
+
+                    
+                    g = ''
+                    g = g.join(graphic) 
+                    g = Seq(g)                        
+                    g = g.reverse_complement()
+                    
+                    #print("cols")
+                    #if len(blastresult) >0 :
+                    cols= ["QueryID","SubjectID","PercID","MatchLength","Mismatch","Gaps","Qstart","Qend","S_start","S_end","Evalue","bitscore","Q_length","S_length","Q_MatchSeq","S_MatchSeq"]
+                    #print("blst")
+                    blst = pd.DataFrame(blastresult)
+                    blst = blst.rename(columns={'f0':cols[0],'f1':cols[1],'f2':cols[2],'f3':cols[3],'f4':cols[4],'f5':cols[5],'f6':cols[6],'f7':cols[7],'f8':cols[8],'f9':cols[9],'f10':cols[10],'f11':cols[11],'f12':cols[12],'f13':cols[13],'f14':cols[14],'f15':cols[15]})
+                    blst = pd.DataFrame.to_dict(blst)
+                    #print("endblastnprobes")
+                    return [uniquesbad,uniques,fltrblastbad,fltrblastok,str(count-1),seqs1,g,blst]
+                else:
+                    print("WARNING: No BLAST hits matched the target sequence.")
                     print("All preliminary probe pairs will be used.")
                     print()
-                    uniquesbad,uniques,fltrblastbad,fltrblastok,blst = [],[],[],[],None
                     count,seqs,g = noblast(newlist1,fullseq1,maxprobe1,numbr1,cdna1)
+                    uniquesbad,uniques,fltrblastbad,fltrblastok,blst = [],[],[],[],None
                     #print("endblastnprobes")
-                    return [uniquesbad,uniques,fltrblastbad,fltrblastok,str(count-1),seqs,g,blst]
-            finally:
-                if fail != False:
-                    print("It seems there was an error with BLAST. The program will try to make probes without running BLAST.")
-                    partial = noblast(newlist,fullseq,maxprobe,numbr,cdna)
-                    #print("endblastnprobes")
-                    return["BLAST Fail","BLAST Fail","BLAST Fail","BLAST Fail",partial,"BLAST Fail"]
+                    return [uniquesbad,uniques,fltrblastbad,fltrblastok,str(count),seqs,g,blst]
+            
+            else:
+                # BLAST failed or returned no results - fall back to noblast
+                print("WARNING: No BLAST hits were found.")
+                print("All preliminary probe pairs will be used.")
+                print()
+                count,seqs,g = noblast(newlist1,fullseq1,maxprobe1,numbr1,cdna1)
+                uniquesbad,uniques,fltrblastbad,fltrblastok,blst = [],[],[],[],None
+                #print("endblastnprobes")
+                return [uniquesbad,uniques,fltrblastbad,fltrblastok,str(count),seqs,g,blst]
 
     else:
         #print("endblastnprobes")
